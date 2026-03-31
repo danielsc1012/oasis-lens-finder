@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lens Finder" />
+  <title>Oasis Eye Care — Contact Lens Finder</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
+      background: #F1F5F9;
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ── Header ── */
+    #header {
+      background: linear-gradient(135deg, #0F172A 0%, #1E3A5F 100%);
+      color: #fff;
+      padding: 18px 20px 14px;
+      padding-top: calc(18px + env(safe-area-inset-top));
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    #header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #header-eyebrow {
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      color: #94A3B8;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    #header-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    #reset-btn {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+      border-radius: 8px;
+      padding: 5px 13px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.06em;
+      display: none;
+    }
+    #breadcrumb {
+      display: none;
+      gap: 6px;
+      margin-top: 9px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .crumb {
+      background: rgba(255,255,255,0.12);
+      color: #E2E8F0;
+      border-radius: 5px;
+      padding: 2px 9px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .crumb-sep { color: #475569; font-size: 12px; }
+
+    /* ── Main content ── */
+    #main {
+      padding: 18px 14px 40px;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    /* ── Step label ── */
+    .step-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .step-num {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: #0F172A;
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .step-text {
+      font-weight: 800;
+      font-size: 12px;
+      color: #94A3B8;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    /* ── Rx Type grid ── */
+    #rx-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .rx-btn {
+      background: #fff;
+      border: 2px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .rx-btn.active {
+      background: #0F172A;
+      border-color: #0F172A;
+      box-shadow: 0 4px 14px rgba(15,23,42,0.25);
+    }
+    .rx-icon { font-size: 20px; margin-bottom: 4px; }
+    .rx-label {
+      font-weight: 800;
+      font-size: 14px;
+      color: #1E293B;
+    }
+    .rx-btn.active .rx-label { color: #fff; }
+    .rx-desc { font-size: 11px; color: #64748B; margin-top: 2px; }
+    .rx-btn.active .rx-desc { color: #94A3B8; }
+
+    /* ── Schedule chips ── */
+    #schedule-section { display: none; margin-bottom: 20px; }
+    #schedule-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .sched-btn {
+      padding: 8px 18px;
+      border-radius: 20px;
+      border: 2px solid #E2E8F0;
+      background: #fff;
+      color: #64748B;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .sched-btn.active {
+      background: #0F172A;
+      border-color: #0F172A;
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(15,23,42,0.2);
+    }
+
+    /* ── Results ── */
+    #results-section { display: none; }
+    #results-columns {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .brand-col { flex: 1; min-width: 0; }
+    .brand-header {
+      color: #fff;
+      border-radius: 8px 8px 0 0;
+      padding: 8px 12px;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+    .brand-body {
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      padding: 10px;
+      min-height: 80px;
+    }
+    .no-lens {
+      text-align: center;
+      color: #94A3B8;
+      font-size: 12px;
+      padding: 20px 8px;
+      font-style: italic;
+    }
+
+    /* ── Lens card ── */
+    .lens-card {
+      background: #fff;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 9px;
+      margin-bottom: 8px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      transition: border-color 0.18s, box-shadow 0.18s;
+    }
+    .lens-card.open { box-shadow: 0 3px 16px rgba(0,71,179,0.09); }
+    .lens-card-btn {
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 11px 13px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .lens-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 5px;
+    }
+    .lens-info { flex: 1; min-width: 0; }
+    .lens-name-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .lens-name {
+      font-weight: 700;
+      font-size: 13.5px;
+      color: #1E293B;
+    }
+    .tier-badge {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      border-radius: 4px;
+      padding: 2px 7px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .lens-highlight {
+      font-size: 12px;
+      color: #64748B;
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+    .lens-chevron {
+      color: #CBD5E1;
+      font-size: 14px;
+      flex-shrink: 0;
+      margin-top: 2px;
+      transition: transform 0.18s;
+    }
+    .lens-details {
+      display: none;
+      padding: 0 13px 13px 30px;
+      border-top: 1px solid rgba(0,71,179,0.1);
+    }
+    .lens-details.open { display: block; }
+    .params-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px 20px;
+      font-size: 12px;
+      margin-top: 10px;
+    }
+    .param-key {
+      color: #94A3B8;
+      font-weight: 700;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+    .param-val {
+      color: #334155;
+      font-weight: 500;
+      margin-top: 1px;
+    }
+
+    /* ── Start prompt ── */
+    #start-prompt {
+      text-align: center;
+      padding: 40px 20px 20px;
+      color: #94A3B8;
+    }
+    #start-prompt .eye { font-size: 44px; margin-bottom: 10px; }
+    #start-prompt .title { font-size: 16px; font-weight: 700; color: #475569; }
+    #start-prompt .sub { font-size: 13px; margin-top: 5px; }
+
+    /* ── Footer ── */
+    #footer {
+      margin-top: 28px;
+      padding: 12px 14px;
+      background: #fff;
+      border-radius: 9px;
+      font-size: 11px;
+      color: #94A3B8;
+      text-align: center;
+      line-height: 1.6;
+      border: 1px solid #E2E8F0;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<div id="header">
+  <div id="header-row">
+    <div>
+      <div id="header-eyebrow">Oasis Eye Care</div>
+      <div id="header-title">Contact Lens Finder</div>
+    </div>
+    <button id="reset-btn" onclick="reset()">↺ RESET</button>
+  </div>
+  <div id="breadcrumb"></div>
+</div>
+
+<!-- ── Main ── -->
+<div id="main">
+
+  <!-- Step 1 -->
+  <div id="rx-section">
+    <div class="step-label">
+      <div class="step-num">1</div>
+      <div class="step-text">Prescription Type</div>
+    </div>
+    <div id="rx-grid"></div>
+  </div>
+
+  <!-- Step 2 -->
+  <div id="schedule-section">
+    <div class="step-label">
+      <div class="step-num">2</div>
+      <div class="step-text">Wear Schedule</div>
+    </div>
+    <div id="schedule-chips"></div>
+  </div>
+
+  <!-- Step 3 -->
+  <div id="results-section">
+    <div class="step-label">
+      <div class="step-num">3</div>
+      <div class="step-text">Lens Options — Tap any card for full parameters</div>
+    </div>
+    <div id="results-columns"></div>
+  </div>
+
+  <!-- Empty state -->
+  <div id="start-prompt">
+    <div class="eye">👁</div>
+    <div class="title">Start with the prescription type</div>
+    <div class="sub">3 taps to find the right lens — both brands, side by side</div>
+  </div>
+
+  <div id="footer">
+    For licensed eye care professional use only. Parameters subject to change — verify with your Alcon / Vistakon rep. Updated March 2026.
+  </div>
+</div>
+
+<script>
+// ─── Data ────────────────────────────────────────────────────────────────────
+const DATA = {
+  sphere: {
+    daily: {
+      alcon: [
+        { name:"DAILIES TOTAL1®", tier:"Premium", highlight:"~100% water surface. Best comfort. Ideal for dry eye patients.", material:"Delefilcon A (SiHy)", water:"33% → ~100% surface", bc:"8.5 mm", dia:"14.1 mm", powers:"-12.00 to +8.00" },
+        { name:"PRECISION1®", tier:"Mid", highlight:"SMARTSURFACE micro-thin moisture layer. Great everyday daily.", material:"Verofilcon A (SiHy)", water:"51%", bc:"8.3 mm", dia:"14.2 mm", powers:"-12.00 to +6.00" },
+      ],
+      jj: [
+        { name:"ACUVUE OASYS MAX 1-Day®", tier:"Premium", highlight:"TearStable + OptiBlue technology. Best for digital device users.", material:"Senofilcon C (SiHy)", water:"38%", bc:"8.5 mm", dia:"14.3 mm", powers:"-12.00 to +8.00" },
+        { name:"ACUVUE OASYS® 1-Day", tier:"Premium", highlight:"HydraLuxe tear-infused design. Exceptional all-day comfort.", material:"Senofilcon A (SiHy)", water:"38%", bc:"8.5 mm", dia:"14.3 mm", powers:"-12.00 to +8.00" },
+        { name:"1-Day ACUVUE® MOIST", tier:"Mid", highlight:"LACREON moisture-locking. Reliable everyday daily.", material:"Etafilcon A (Hydrogel)", water:"58%", bc:"8.5 mm", dia:"14.2 mm", powers:"-12.00 to +6.00" },
+        { name:"1-Day ACUVUE® TruEye®", tier:"Value", highlight:"SiHy at an affordable daily price. Good for lower prescriptions.", material:"Narafilcon A (SiHy)", water:"46%", bc:"8.5 mm", dia:"14.2 mm", powers:"-6.00 to +2.00 (limited range)" },
+      ],
+    },
+    weekly: {
+      alcon: [
+        { name:"PRECISION7®", tier:"Only Weekly", highlight:"ONLY 1-week lens on the market. ACTIV-FLO system, 16 hrs comfort. Bridge between daily & monthly cost.", material:"Serafilcon A (SiHy)", water:"55%", bc:"8.4 mm", dia:"14.2 mm", powers:"-12.00 to +8.00" },
+      ],
+      jj: [],
+    },
+    biweekly: {
+      alcon: [],
+      jj: [
+        { name:"ACUVUE OASYS® with HYDRACLEAR® Plus", tier:"Premium", highlight:"#1 selling lens worldwide. Outstanding comfort. Extended wear up to 6 nights.", material:"Senofilcon A (SiHy)", water:"38%", bc:"8.4 / 8.8 mm", dia:"14.0 mm", powers:"-12.00 to +8.00" },
+      ],
+    },
+    monthly: {
+      alcon: [
+        { name:"TOTAL30®", tier:"Premium", highlight:"Monthly water gradient lens. ~100% water surface. Exceptional end-of-day comfort.", material:"Lehfilcon A (SiHy)", water:"55% → ~100% surface", bc:"8.4 mm", dia:"14.2 mm", powers:"-12.00 to +8.00" },
+      ],
+      jj: [
+        { name:"ACUVUE VITA®", tier:"Standard", highlight:"HydraMax technology maintains hydration all 30 days. Reliable monthly.", material:"Senofilcon C (SiHy)", water:"41%", bc:"8.4 mm", dia:"14.2 mm", powers:"-12.00 to +8.00" },
+      ],
+    },
+  },
+  toric: {
+    daily: {
+      alcon: [
+        { name:"DAILIES TOTAL1® for Astigmatism", tier:"Premium", highlight:"Only water gradient daily toric. Settles in ~37 sec. Dry eye + astigmatism.", material:"Delefilcon A (SiHy)", water:"33% → ~100% surface", bc:"8.6 mm", dia:"14.4 mm", powers:"-10.00 to +4.00", cyl:"-0.75, -1.25, -1.75, -2.25", axes:"All axes (10° steps)" },
+        { name:"PRECISION1® for Astigmatism", tier:"Mid", highlight:"SMARTSURFACE SiHy toric. Comfortable everyday toric option.", material:"Verofilcon A (SiHy)", water:"51%", bc:"8.3 mm", dia:"14.2 mm", powers:"-9.00 to +4.00", cyl:"-0.75, -1.25, -1.75", axes:"10°–180°" },
+      ],
+      jj: [
+        { name:"ACUVUE OASYS MAX 1-Day® for Astigmatism", tier:"Premium", highlight:"TearStable + OptiBlue in a toric. For digital users with astigmatism. Launched 2025.", material:"Senofilcon C (SiHy)", water:"38%", bc:"8.5 mm", dia:"14.3 mm", powers:"Full toric range", cyl:"-0.75, -1.25, -1.75, -2.25", axes:"All axes" },
+        { name:"ACUVUE OASYS® 1-Day for Astigmatism", tier:"Premium", highlight:"HydraLuxe + BLINK STABILIZED® design. Fast, reliable orientation. Top-selling premium toric.", material:"Senofilcon A (SiHy)", water:"38%", bc:"8.5 mm", dia:"14.3 mm", powers:"-9.00 to +4.00", cyl:"-0.75, -1.25, -1.75, -2.25", axes:"All axes" },
+        { name:"1-Day ACUVUE® MOIST for Astigmatism", tier:"Value", highlight:"LACREON moisture. Affordable daily toric for budget-conscious patients.", material:"Etafilcon A (Hydrogel)", water:"58%", bc:"8.5 mm", dia:"14.5 mm", powers:"-9.00 to +4.00", cyl:"-0.75, -1.25, -1.75", axes:"10°–180° in 10° steps" },
+      ],
+    },
+    weekly: {
+      alcon: [
+        { name:"PRECISION7® for Astigmatism", tier:"Only Weekly Toric", highlight:"ONLY 1-week toric on market. Launched simultaneously with sphere — industry first.", material:"Serafilcon A (SiHy)", water:"55%", bc:"8.4 mm", dia:"14.4 mm", powers:"Available", cyl:"-0.75, -1.25, -1.75", axes:"Select axes" },
+      ],
+      jj: [],
+    },
+    biweekly: {
+      alcon: [],
+      jj: [
+        { name:"ACUVUE OASYS® for Astigmatism", tier:"Premium", highlight:"BLINK STABILIZED design. Extended wear up to 6 nights. Best-in-class 2-week toric.", material:"Senofilcon A (SiHy)", water:"38%", bc:"8.6 mm", dia:"14.5 mm", powers:"-9.00 to +4.00", cyl:"-0.75, -1.25, -1.75, -2.25, -2.75", axes:"All axes" },
+      ],
+    },
+    monthly: {
+      alcon: [
+        { name:"TOTAL30® for Astigmatism", tier:"Premium", highlight:"Monthly water gradient toric. Outstanding all-month comfort for astigmatic patients.", material:"Lehfilcon A (SiHy)", water:"55% → ~100% surface", bc:"8.6 mm", dia:"14.4 mm", powers:"-10.00 to +6.00", cyl:"-0.75, -1.25, -1.75, -2.25", axes:"All axes" },
+      ],
+      jj: [
+        { name:"ACUVUE VITA® for Astigmatism", tier:"Standard", highlight:"HydraMax maintains hydration all month. BLINK STABILIZED design. Solid monthly toric.", material:"Senofilcon C (SiHy)", water:"41%", bc:"8.6 mm", dia:"14.5 mm", powers:"-9.00 to +4.00", cyl:"-0.75, -1.25, -1.75, -2.25", axes:"All axes" },
+      ],
+    },
+  },
+  multifocal: {
+    daily: {
+      alcon: [
+        { name:"DAILIES TOTAL1® Multifocal", tier:"Premium", highlight:"Only water gradient daily MF. Precision Profile design. Dry eye presbyopes.", material:"Delefilcon A (SiHy)", water:"33% → ~100% surface", bc:"8.5 mm", dia:"14.1 mm", powers:"-10.00 to +6.00", add:"Low, Med, High" },
+      ],
+      jj: [
+        { name:"ACUVUE OASYS MAX 1-Day® Multifocal", tier:"Premium", highlight:"TearStable + OptiBlue. Pupil Optimized Design. Top-tier daily presbyopia option.", material:"Senofilcon C (SiHy)", water:"38%", bc:"8.4 mm", dia:"14.3 mm", powers:"-9.00 to +6.00", add:"Low, Mid, High" },
+        { name:"1-Day ACUVUE® MOIST Multifocal", tier:"Value", highlight:"Affordable presbyopia daily. Pupil Optimized Design. Good budget MF entry.", material:"Etafilcon A (Hydrogel)", water:"58%", bc:"8.4 mm", dia:"14.3 mm", powers:"-9.00 to +6.00", add:"Low, Mid, High" },
+      ],
+    },
+    biweekly: {
+      alcon: [],
+      jj: [
+        { name:"ACUVUE OASYS® for Presbyopia", tier:"Premium", highlight:"Pupil Optimized Design. Extended wear up to 6 nights. Reusable MF option.", material:"Senofilcon A (SiHy)", water:"38%", bc:"8.4 mm", dia:"14.3 mm", powers:"-6.00 to +4.00", add:"Low, Med, High" },
+      ],
+    },
+    monthly: {
+      alcon: [
+        { name:"TOTAL30® Multifocal", tier:"Premium", highlight:"First & only monthly water gradient MF. Feels like nothing even at day 30.", material:"Lehfilcon A (SiHy)", water:"55% → ~100% surface", bc:"8.4 mm", dia:"14.2 mm", powers:"-10.00 to +6.00", add:"Low, Med, High" },
+      ],
+      jj: [],
+    },
+  },
+  "multifocal-toric": {
+    daily: {
+      alcon: [],
+      jj: [
+        { name:"ACUVUE OASYS MAX 1-Day® MF for Astigmatism", tier:"NEW 2025", highlight:"FIRST & ONLY daily disposable multifocal toric ever made. For presbyopes with astigmatism.", material:"Senofilcon C (SiHy)", water:"38%", bc:"8.4 mm", dia:"14.3 mm", powers:"Available", cyl:"-0.75 to -2.25", axes:"All axes", add:"Low, Mid, High" },
+      ],
+    },
+    monthly: {
+      alcon: [
+        { name:"TOTAL30® Multifocal for Astigmatism", tier:"NEW 2026", highlight:"World's ONLY water gradient multifocal toric. 97% first-fit success. Covers ~90% of astigmatic presbyopes.", material:"Lehfilcon A (SiHy)", water:"55% → ~100% surface", bc:"8.6 mm", dia:"14.4 mm", powers:"~90% of astigmatic presbyopes covered", add:"Available" },
+      ],
+      jj: [],
+    },
+  },
+};
+
+const RX_TYPES = [
+  { key:"sphere",           label:"Sphere",          icon:"○", desc:"No astigmatism or presbyopia" },
+  { key:"toric",            label:"Toric",           icon:"◎", desc:"Astigmatism correction" },
+  { key:"multifocal",       label:"Multifocal",      icon:"◉", desc:"Presbyopia (no astigmatism)" },
+  { key:"multifocal-toric", label:"Multifocal Toric",icon:"⊕", desc:"Presbyopia + astigmatism" },
+];
+
+const SCHEDULES = {
+  sphere:           ["daily","weekly","biweekly","monthly"],
+  toric:            ["daily","weekly","biweekly","monthly"],
+  multifocal:       ["daily","biweekly","monthly"],
+  "multifocal-toric":["daily","monthly"],
+};
+
+const SCHED_LABELS = { daily:"Daily", weekly:"Weekly", biweekly:"2-Week", monthly:"Monthly" };
+
+const ALCON = { primary:"#0047B3", light:"#EEF4FF" };
+const JJ    = { primary:"#BB0000", light:"#FFF0F0" };
+
+const TIER_STYLES = {
+  "Premium":          { bg:"#FFF8E7", color:"#B45309" },
+  "Mid":              { bg:"#F0FDF4", color:"#166534" },
+  "Value":            { bg:"#F8FAFC", color:"#475569" },
+  "Standard":         { bg:"#F0FDF4", color:"#166534" },
+  "Only Weekly":      { bg:"#FFF7ED", color:"#C2410C" },
+  "Only Weekly Toric":{ bg:"#FFF7ED", color:"#C2410C" },
+  "NEW 2025":         { bg:"#ECFDF5", color:"#065F46" },
+  "NEW 2026":         { bg:"#ECFDF5", color:"#065F46" },
+};
+
+// ─── State ────────────────────────────────────────────────────────────────────
+let state = { rxType: null, schedule: null };
+
+// ─── Render helpers ───────────────────────────────────────────────────────────
+function tierBadgeHTML(tier) {
+  const s = TIER_STYLES[tier] || { bg:"#F1F5F9", color:"#475569" };
+  const label = tier.startsWith("NEW") ? "🆕 " + tier : tier;
+  return `<span class="tier-badge" style="background:${s.bg};color:${s.color};border-color:${s.color}33">${label}</span>`;
+}
+
+function paramRowHTML(key, val) {
+  if (!val) return "";
+  return `<div><div class="param-key">${key}</div><div class="param-val">${val}</div></div>`;
+}
+
+function lensCardHTML(lens, brand, idx) {
+  const color = brand === "alcon" ? ALCON : JJ;
+  const id = `card-${brand}-${idx}`;
+  return `
+    <div class="lens-card" id="${id}">
+      <button class="lens-card-btn" onclick="toggleCard('${id}','${color.primary}')">
+        <div class="lens-dot" style="background:${color.primary}"></div>
+        <div class="lens-info">
+          <div class="lens-name-row">
+            <span class="lens-name">${lens.name}</span>
+            ${tierBadgeHTML(lens.tier)}
+          </div>
+          <div class="lens-highlight">${lens.highlight}</div>
+        </div>
+        <span class="lens-chevron" id="${id}-chev">▼</span>
+      </button>
+      <div class="lens-details" id="${id}-details">
+        <div class="params-grid">
+          ${paramRowHTML("Material", lens.material)}
+          ${paramRowHTML("Water", lens.water)}
+          ${paramRowHTML("Base Curve", lens.bc)}
+          ${paramRowHTML("Diameter", lens.dia)}
+          ${paramRowHTML("Powers", lens.powers)}
+          ${paramRowHTML("Cylinder", lens.cyl)}
+          ${paramRowHTML("Axes", lens.axes)}
+          ${paramRowHTML("ADD Powers", lens.add)}
+        </div>
+      </div>
+    </div>`;
+}
+
+function brandColumnHTML(brand, lenses, color) {
+  const label = brand === "alcon" ? "Alcon" : "Vistakon (ACUVUE)";
+  const body = lenses.length
+    ? lenses.map((l, i) => lensCardHTML(l, brand, i)).join("")
+    : `<div class="no-lens">No lens available for this combination</div>`;
+  return `
+    <div class="brand-col">
+      <div class="brand-header" style="background:${color.primary}">${label}</div>
+      <div class="brand-body" style="background:${color.light};border:1.5px solid ${color.primary}30">${body}</div>
+    </div>`;
+}
+
+// ─── Toggle card ──────────────────────────────────────────────────────────────
+function toggleCard(id, primaryColor) {
+  const card    = document.getElementById(id);
+  const details = document.getElementById(id + "-details");
+  const chev    = document.getElementById(id + "-chev");
+  const isOpen  = card.classList.toggle("open");
+  details.classList.toggle("open", isOpen);
+  chev.textContent = isOpen ? "▲" : "▼";
+  card.style.borderColor = isOpen ? primaryColor : "#E2E8F0";
+}
+
+// ─── Main render ──────────────────────────────────────────────────────────────
+function render() {
+  const { rxType, schedule } = state;
+  const hasAny = rxType || schedule;
+
+  // Header controls
+  document.getElementById("reset-btn").style.display = hasAny ? "block" : "none";
+  const bc = document.getElementById("breadcrumb");
+  if (hasAny) {
+    bc.style.display = "flex";
+    const parts = [
+      rxType   ? RX_TYPES.find(r => r.key === rxType).label : null,
+      schedule ? SCHED_LABELS[schedule] : null,
+    ].filter(Boolean);
+    bc.innerHTML = parts.map((p, i) =>
+      (i > 0 ? `<span class="crumb-sep">›</span>` : "") + `<span class="crumb">${p}</span>`
+    ).join("");
+  } else {
+    bc.style.display = "none";
+  }
+
+  // Start prompt
+  document.getElementById("start-prompt").style.display = rxType ? "none" : "block";
+
+  // Rx grid — always rendered, just highlight active
+  document.querySelectorAll(".rx-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.key === rxType);
+  });
+
+  // Schedule section
+  const schedSec = document.getElementById("schedule-section");
+  if (rxType) {
+    schedSec.style.display = "block";
+    const validSchedules = SCHEDULES[rxType].filter(s => {
+      const b = DATA[rxType][s];
+      return b && (b.alcon.length > 0 || b.jj.length > 0);
+    });
+    document.getElementById("schedule-chips").innerHTML = validSchedules.map(s => `
+      <button class="sched-btn ${schedule === s ? 'active' : ''}" 
+              data-sched="${s}" onclick="selectSchedule('${s}')">
+        ${SCHED_LABELS[s]}
+      </button>`).join("");
+  } else {
+    schedSec.style.display = "none";
+  }
+
+  // Results
+  const resSec = document.getElementById("results-section");
+  if (rxType && schedule) {
+    resSec.style.display = "block";
+    const bucket = DATA[rxType][schedule] || { alcon: [], jj: [] };
+    document.getElementById("results-columns").innerHTML =
+      brandColumnHTML("alcon", bucket.alcon, ALCON) +
+      brandColumnHTML("jj", bucket.jj, JJ);
+  } else {
+    resSec.style.display = "none";
+  }
+}
+
+// ─── Actions ──────────────────────────────────────────────────────────────────
+function selectRx(key) {
+  state.rxType = key;
+  state.schedule = null;
+  render();
+}
+
+function selectSchedule(key) {
+  state.schedule = key;
+  render();
+}
+
+function reset() {
+  state = { rxType: null, schedule: null };
+  render();
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+(function init() {
+  // Build Rx grid
+  document.getElementById("rx-grid").innerHTML = RX_TYPES.map(({ key, label, icon, desc }) => `
+    <button class="rx-btn" data-key="${key}" onclick="selectRx('${key}')">
+      <div class="rx-icon">${icon}</div>
+      <div class="rx-label">${label}</div>
+      <div class="rx-desc">${desc}</div>
+    </button>`).join("");
+  render();
+})();
+</script>
+</body>
+</html>
